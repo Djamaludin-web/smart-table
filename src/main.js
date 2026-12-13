@@ -103,4 +103,5 @@ async function init() {
     });
 }
 
-init().then(render);
+await init();
+await render();
