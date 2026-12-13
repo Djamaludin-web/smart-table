@@ -1,25 +1,20 @@
-import {createComparison, defaultRules} from "../lib/compare.js";
+export function initFiltering(elements) {
 
-export function initFiltering(elements, indexes) {
-    // #4.1 — заполняем выпадающие списки
-    Object.keys(indexes).forEach(elementName => {
-        elements[elementName].append(
-            ...Object.values(indexes[elementName]).map(name => {
-                const option = document.createElement('option');
+    const updateIndexes = (elements, indexes) => {
+        Object.keys(indexes).forEach((elementName) => {
+            elements[elementName].append(
+                ...Object.values(indexes[elementName]).map(name => {
+                    const el = document.createElement('option');
+                    el.textContent = name;
+                    el.value = name;
+                    return el;
+                })
+            );
+        });
+    };
 
-                option.value = name;
-                option.textContent = name;
-
-                return option;
-            })
-        );
-    });
-
-    // #4.3 — создаём компаратор
-    const compare = createComparison(defaultRules);
-
-    return (data, state, action) => {
-        // #4.2 — обрабатываем очистку поля
+    const applyFiltering = (query, state, action) => {
+        //  Очистка поля
         if (action && action.name === 'clear') {
             const input = action.parentElement.querySelector('input');
 
@@ -27,7 +22,24 @@ export function initFiltering(elements, indexes) {
             state[action.dataset.field] = '';
         }
 
-        // #4.5 — фильтруем данные
-        return data.filter(row => compare(row, state));
+        // Параметры фильтрации
+        const filter = {};
+
+        Object.keys(elements).forEach(key => {
+            if (elements[key]) {
+                if (['INPUT', 'SELECT'].includes(elements[key].tagName) && elements[key].value) {
+                    filter[`filter[${elements[key].name}]`] = elements[key].value;
+                }
+            }
+        });
+
+        return Object.keys(filter).length
+            ? Object.assign({}, query, filter)
+            : query;
+    };
+
+    return {
+        updateIndexes,
+        applyFiltering
     };
 }
